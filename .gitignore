@@ -1,8 +1,8 @@
 .venv/
+.github
 data/
 models/
 __pycache__/
 .DS_Store
 renders/
 paper/
-extra/

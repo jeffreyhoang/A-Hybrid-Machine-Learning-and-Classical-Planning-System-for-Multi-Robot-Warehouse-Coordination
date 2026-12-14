@@ -41,7 +41,6 @@ def st_astar(scn, start, goal, res=None):
     T = res.horizon + 1  # from T on the map is static, so (cell, t) and (cell, T) are equivalent
     vertex, edge = res.vertex, res.edge
     # Heap entry (f, -t, -k, cell): ties go to larger t, then to the newest entry (LIFO).
-    # LIFO keeps robots in their own aisle and reproduces the calibration conflict numbers.
     tie = count()
     open_ = [(h.item(start), 0, 0, start)]
     parent = {}  # (cell, t) -> cell at t-1

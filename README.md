@@ -1,6 +1,6 @@
 # A Hybrid Machine-Learning and Classical-Planning System for Multi-Robot Warehouse Coordination
 
-**Jeffrey Hoang** · CMPE 249, Algorithm track · **Video (2 min):** _add link_
+**Jeffrey Hoang** · CMPE 249, Algorithm track · **Video (2 min):** [here](https://drive.google.com/file/d/1PUKOA-mS5J4m3aH1pXw4kXt2MRmGmJLP/view?usp=sharing)
 
 ---
 
@@ -31,7 +31,7 @@
 ├── tests/test_core.py           # 18 unit tests
 ├── maps/                        # Moving AI map warehouse-10-20-10-2-1 (held-out test set C)
 │
-├── results/                     # Logs behind every reported number
+├── results/                     # Logs behind the reported results
 │   ├── runs.csv                 #   All 3,120 end-to-end runs, one row each
 │   ├── ml_metrics.csv           #   Imitation quality of each ranker
 │   ├── feature_importance.csv   #   RF feature importances
@@ -49,7 +49,8 @@
 │
 ├── data/                        # (git-ignored) Dataset, created by step 1
 ├── models/                      # (git-ignored) Trained models, created by step 2
-└── paper/                       # (git-ignored) Report tables and figures, created by steps 6-7
+├── paper/                       # (git-ignored) Report tables and figures, created by steps 6-7
+└── renders/                     # (git-ignored) POGEMA's own copy of the animation, created by step 8
 ```
 
 ---
@@ -136,17 +137,19 @@ print(execute_in_pogema(scn, paths))                                            
 
 | Report item | Results file |
 |---|---|
-| Test-set table | None: experiment settings in `scripts/run_experiments.py` |
-| Imitation-quality table | `results/ml_metrics.csv` |
-| Success-and-delay table | `results/runs.csv` |
-| Paired Wilcoxon table | `results/runs.csv` |
-| Comparison-with-optimal-CBS table | `results/runs.csv` |
-| Feature-ablation table | `results/feature_ablation.csv` |
-| Example-instance figure | None: one scenario drawn by `scripts/paper_figures.py` (set B, 30 robots, seed 10000) |
-| Quality-vs-cost figure | `results/runs.csv` |
-| Conflict-group-size figure | `results/runs.csv`, `results/group_sizes.csv` |
+| Table 1 | None: experiment settings in `scripts/run_experiments.py` |
+| Table 2 | `results/ml_metrics.csv` |
+| Table 3 | `results/runs.csv` |
+| Table 4 | `results/runs.csv` |
+| Table 5 | `results/runs.csv` |
+| Table 6 | `results/feature_ablation.csv` |
+| Figure 1 | None: one scenario drawn by `scripts/paper_figures.py` (set B, 30 robots, seed 10000) |
+| Figure 2 | None: pipeline diagram |
+| Figure 3 | `results/runs.csv` |
+| Figure 4 | `results/runs.csv`, `results/group_sizes.csv` |
 | Feature importances quoted in the text | `results/feature_importance.csv` |
-| Every other number quoted in the text | `results/paper_stats.md` |
+| Groups the expert scored (9,217) and the share kept (91%) | None: printed by step 1 (`scripts/make_dataset.py`) |
+| Every other result quoted in the text | `results/paper_stats.md` |
 
 ### 4.2 Results file → code
 
@@ -159,4 +162,4 @@ print(execute_in_pogema(scn, paths))                                            
 | `paper_stats.md`, `group_sizes.csv` | `scripts/paper_stats.py` (step 6) |
 | `figures/`, `demo.svg` | `scripts/make_figures.py` (step 8) |
 
-The report's tables and figures are drawn from these files by steps 6–7. Re-running the full pipeline reproduces every logged outcome exactly; only timings differ.
+The report's tables and figures are drawn from these files by steps 6–7. Re-running the full pipeline reproduces every logged outcome exactly, except runs that end at or near a time limit (see the notes in 3.1); only timings differ.

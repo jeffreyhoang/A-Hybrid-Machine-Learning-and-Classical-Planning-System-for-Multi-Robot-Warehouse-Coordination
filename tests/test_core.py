@@ -47,7 +47,7 @@ def test_pogema_passes_through_finished_goal():
     assert execute_in_pogema(scn, paths) == {"mismatches": 0, "finished": 2}
 
 
-# --- T2: planning core ---
+# --- planning core ---
 
 def test_independent_astar_matches_bfs():
     scn = make_scenario(get_grid("train-18x44"), 30, 0, "train-18x44")
@@ -103,7 +103,7 @@ def test_sealed_corridor_fails_fast():
     assert time.perf_counter() - start < 0.5
 
 
-# --- T3: resolver, baselines, expert, CBS ---
+# --- resolver, baselines, expert, CBS ---
 
 def test_successful_plans_are_valid():
     grid, solved = get_grid("train-18x44"), 0
@@ -144,7 +144,7 @@ def test_expert_choice_is_no_worse_than_shortest_first():
     assert strictly_better > 0  # the expert actually finds better decisions
 
 
-# --- T4: features ---
+# --- features ---
 
 def test_group_features_on_head_on_meeting():
     # Two robots meet head-on at (0, 2) on the top row; going around the shelf costs 4 extra steps.
@@ -157,7 +157,7 @@ def test_group_features_on_head_on_meeting():
     assert f["path_len_rel"] == 0 and f["path_len_rank"] == 0.5
 
 
-# --- T5: learned ranker ---
+# --- learned ranker ---
 
 def test_ml_ranker_puts_model_pick_first_then_shortest_first():
     scn = make_scenario(get_grid("train-18x44"), 30, 0, "train-18x44")
