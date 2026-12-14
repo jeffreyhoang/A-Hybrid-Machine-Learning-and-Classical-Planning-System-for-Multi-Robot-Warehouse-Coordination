@@ -1,58 +1,162 @@
 # A Hybrid Machine-Learning and Classical-Planning System for Multi-Robot Warehouse Coordination
-> A hybrid coordination system combining classical multi-agent path planning with learned conflict-resolution policies for autonomous warehouse management
 
-
-## Team Members
-- Jeffrey Hoang
+**Jeffrey Hoang** · CMPE 249, Algorithm track · **Video (2 min):** _add link_
 
 ---
 
-## Abstract
-Autonomous warehouses rely on multiple mobile robots to transport packages efficiently, but independently planned routes can conflict at shared aisles, intersections, and narrow passages. This project proposes a hybrid coordination system that combines independent A* path planning with machine-learning-based conflict resolution. Each robot will first generate a route while considering static warehouse obstacles. When predicted conflicts occur, a lightweight ML model will assign priority scores to the affected robots and determine which robot should retain its route while others yield or replan. A time-aware A* planner will then generate alternative paths, and a deterministic safety validator will verify that the final routes contain no vertex or edge collisions before execution. The system will be evaluated in POGEMA and procedurally generated warehouse simulations. Performance will be compared with path-length priority, fixed prioritized planning, and classical conflict-based replanning using safety, efficiency, and machine learning metrics. The goal is to determine whether learned conflict resolution can reduce waiting, deadlocks, and delivery time while maintaining collision-free operation.
+## 1. Project structure
+
+```
+.
+├── hybrid_mapf/                 # Core library
+│   ├── scenarios.py             #   Warehouse maps (procedural + Moving AI) and delivery tasks
+│   ├── planning.py              #   A* and time-aware A* with space-time reservations
+│   ├── conflicts.py             #   Conflict detection, conflict groups, safety validator
+│   ├── resolver.py              #   Repair loop + fallbacks, rule rankers, counterfactual expert, Fixed-PP
+│   ├── cbs.py                   #   Conflict-Based Search (whole instance, or one group as a fallback)
+│   ├── features.py              #   The 21 per-robot conflict features
+│   ├── models.py                #   RF and MLP scorers; MLRanker plugs them into the resolver
+│   └── sim.py                   #   Executes and checks a plan in POGEMA
+│
+├── scripts/                     # Pipeline, run in order as `python -m scripts.<name>`
+│   ├── make_dataset.py          #   1. Expert-labelled dataset              -> data/
+│   ├── train.py                 #   2. Train RF + MLP, imitation metrics    -> models/, results/
+│   ├── ablate_features.py       #   3. Feature ablation                     -> results/
+│   ├── run_experiments.py       #   4. All 3,120 end-to-end runs            -> results/runs.csv
+│   ├── summarize.py             #   5. Summary tables + Wilcoxon tests      -> results/summary.md
+│   ├── paper_stats.py           #   6. Report only: numbers + LaTeX tables  -> results/, paper/
+│   ├── paper_figures.py         #   7. Report only: figures                 -> paper/
+│   └── make_figures.py          #   8. PNG figures + animation (optional)   -> results/
+│
+├── tests/test_core.py           # 18 unit tests
+├── maps/                        # Moving AI map warehouse-10-20-10-2-1 (held-out test set C)
+│
+├── results/                     # Logs behind every reported number
+│   ├── runs.csv                 #   All 3,120 end-to-end runs, one row each
+│   ├── ml_metrics.csv           #   Imitation quality of each ranker
+│   ├── feature_importance.csv   #   RF feature importances
+│   ├── feature_ablation.csv     #   Imitation quality on feature subsets
+│   ├── group_sizes.csv          #   Conflict-group sizes (cached by step 6)
+│   ├── summary.md               #   Per-configuration tables and significance tests
+│   ├── paper_stats.md           #   Numbers quoted in the report
+│   ├── figures/                 #   PNG figures
+│   └── demo.svg                 #   Animated POGEMA run
+│
+├── Project Proposal/
+│   ├── PROJECT_PROPOSAL.md      #   Proposal abstract and novelty/feasibility audit
+│   └── Literature Review/       #   The five reviewed papers and their summaries
+├── requirements.txt             # Pinned Python dependencies
+│
+├── data/                        # (git-ignored) Dataset, created by step 1
+├── models/                      # (git-ignored) Trained models, created by step 2
+└── paper/                       # (git-ignored) Report tables and figures, created by steps 6-7
+```
 
 ---
 
-## Selected Track
-Algorithm Track
+## 2. Setup
+
+Python **3.12** is required: POGEMA fails to install on Python 3.14.
+
+```bash
+git clone https://github.com/jeffreyhoang/A-Hybrid-Machine-Learning-and-Classical-Planning-System-for-Multi-Robot-Warehouse-Coordination.git
+cd A-Hybrid-Machine-Learning-and-Classical-Planning-System-for-Multi-Robot-Warehouse-Coordination
+
+uv venv --python 3.12 .venv            # or: python3.12 -m venv .venv
+source .venv/bin/activate
+uv pip install -r requirements.txt     # or: pip install -r requirements.txt
+
+pytest -q                              # 18 tests, a few seconds
+```
 
 ---
 
-## AI Novelty & Feasibility Audit
+## 3. How to run
 
-### Overall Assessment
-The project is feasible and technically meaningful for a class project, but its broad research area has significant “red ocean” risk. Multi-agent pathfinding, A*, prioritized planning, Conflict-Based Search, learned policies, and hybrid classical-learning systems are all well-established research areas. A recent survey reviewed more than 200 classical, learning-based, and hybrid MAPF papers, demonstrating that the general topic is highly active and competitive.
+All commands run from the repository root with the virtual environment active.
 
-The project should not claim to introduce a completely new multi-robot path-planning algorithm. Its potential contribution is narrower: using supervised learning to select conflict priorities after independently generated A* paths produce a predicted conflict, while using time-aware A* and deterministic validation to preserve safety.
+**Terms**
+- **Test sets:** A = training layout, B = held-out layout, C = held-out Moving AI map.
+- **Expert:** picks which conflicting robot keeps its route by simulating each choice; Hybrid-RF and Hybrid-MLP learn to imitate it.
+- **8 methods:** six rankers sharing one repair planner (shortest-first, longest-first, random, expert, Hybrid-RF, Hybrid-MLP), plus classical Fixed-PP and optimal CBS.
 
-### Novelty and Red-Ocean Risks
-The main red-ocean risks are:
-- Classical MAPF algorithms are heavily studied. A*, prioritized planning, and CBS have been used extensively for multi-robot coordination.
-- Hybrid ML-classical planning is not new. Existing work has already combined learned local policies with classical heuristic search methods such as PIBT and LaCAM. Improving Learnt - - Local MAPF Policies with Heuristic Search
-- Warehouse robot coordination is also well established. Recent research has applied prioritized planning to realistic warehouse tasks, including interdependent deliveries and robot dynamics. Multi-Agent Path Finding with Real Robot Dynamics and Interdependent Tasks for Automated Warehouses
-- Benchmarking is becoming standardized. POGEMA was specifically developed to compare classical, learning-based, and hybrid multi-agent pathfinding methods fairly.
+### 3.1 Full pipeline
 
-Because of this existing work, the project would have low novelty if described generally as “using machine learning to improve multi-robot path planning.”
+`results/` already holds every output; to reproduce it from scratch, run the steps in order:
 
-### Defensible Project Contribution
-The project can be positioned as a focused investigation into whether a learned conflict-resolution policy can outperform simple priority heuristics in specific congested scenarios. The ML model will not generate complete paths. Instead, it will analyze conflict features and select which robot should retain priority or replan. Candidate decisions will be labeled through counterfactual simulation by comparing their resulting makespan, waiting time, path cost, and downstream conflicts.
+| Step | What it does | Command | Writes |
+|---|---|---|---|
+| 1 | Build the dataset: the expert labels conflict groups on the 3 training layouts | `python -m scripts.make_dataset` | `data/` |
+| 2 | **Training:** fit the RF and MLP, then evaluate them on the test groups | `python -m scripts.train` | `models/`, `results/ml_metrics.csv`, `results/feature_importance.csv` |
+| 3 | Feature ablation (retrains both models on feature subsets) | `python -m scripts.ablate_features` | `results/feature_ablation.csv` |
+| 4 | **Evaluation:** all 8 methods on test sets A, B and C (3,120 runs) | `python -m scripts.run_experiments` | `results/runs.csv` |
+| 5 | Summary tables and significance tests | `python -m scripts.summarize` | `results/summary.md` |
+| 6 | Report numbers and LaTeX tables (report only) | `python -m scripts.paper_stats` | `results/paper_stats.md`, `results/group_sizes.csv`, `paper/tables/` |
+| 7 | Report figures (report only) | `python -m scripts.paper_figures` | `paper/figures/` |
+| 8 | PNG figures and POGEMA animation (optional) | `python -m scripts.make_figures` | `results/figures/`, `results/demo.svg` |
 
-This gives the project a narrower and more defensible contribution:
+Notes:
+- Steps 6–7 are report-only: they turn the logs into the report's numbers, tables and figures.
+- Step 8 is optional: its PNGs and animation are for viewing only, and nothing in the report uses them.
+- `data/` and `models/` aren't committed: run steps 1–2 before steps 3, 4, 6 or 8.
+- Step 4 appends to `results/runs.csv` and skips runs already in it. To re-run from scratch, move that file away first.
+- Some methods stop after a fixed number of real seconds (CBS and the expert: 30 s; the group-CBS fallback: 5 s). On a slower or busy computer, a run close to that limit may time out and count as a failure, so don't run other heavy programs at the same time.
 
-Evaluating whether learned, state-dependent conflict prioritization provides measurable efficiency improvements over fixed path-length and predetermined priority rules while classical time-aware A* maintains collision-free execution.
+### 3.2 Quick check
 
-The project’s originality will depend on the experimental design rather than on inventing a new planner. It should test difficult scenarios where simple rules may fail, such as narrow bottlenecks, unequal alternative routes, simultaneous conflicts, high congestion, and different task urgencies.
+After steps 1 and 2, a smaller version of step 4 runs 2 seeds per configuration:
 
-### Feasibility Assessment
+```bash
+python -m scripts.run_experiments --smoke                          # -> data/runs_smoke.csv
+python -m scripts.summarize data/runs_smoke.csv data/summary_smoke.md
+```
 
-The project has high implementation feasibility because:
-- POGEMA and custom grid simulations can generate large amounts of training data.
-- The ML model uses structured features rather than images or sensor data.
-- A small MLP or Random Forest can run on a standard laptop CPU.
-- A* and time-aware A* are implementable for small warehouse scenarios.
-- The safety validator prevents the ML model from directly executing unsafe paths.
-- CBS can serve as a comparison method or fallback for difficult cases.
+### 3.3 Inference: plan one scenario with a learned ranker
 
-The primary technical risk is that the ML model may simply learn the path-length rule and fail to outperform it. To address this, all methods should use the same A* replanner and safety validator, with only the priority-selection method changing. Performance should also be evaluated on unseen procedural layouts and external warehouse benchmarks.
+Needs `models/` from step 2.
 
-### Final Audit Conclusion
-The project has moderate applied novelty and strong feasibility, but low novelty at the frontier of MAPF research. It is appropriate for the Algorithm Track if presented as an empirical study of ML-guided conflict prioritization rather than as a new general-purpose pathfinding algorithm. The project should openly report cases where ML performs the same as or worse than classical heuristics, since demonstrating when machine learning is unnecessary is also a meaningful result.
+```python
+from hybrid_mapf.conflicts import validate
+from hybrid_mapf.models import load_rankers
+from hybrid_mapf.resolver import resolve
+from hybrid_mapf.scenarios import get_grid, make_scenario
+from hybrid_mapf.sim import execute_in_pogema
+
+scn = make_scenario(get_grid("unseen-21x35"), 30, seed=10000, family="unseen-21x35")  # held-out layout, 30 robots
+paths, stats = resolve(scn, load_rankers()["Hybrid-RF"])                              # or "Hybrid-MLP"
+assert stats["success"] and validate(scn, paths)[0]                                   # collision-free plan
+print(execute_in_pogema(scn, paths))                                                  # {'mismatches': 0, 'finished': 30}
+```
+
+---
+
+## 4. How reported results map to logs and code
+
+### 4.1 Report → results file
+
+| Report item | Results file |
+|---|---|
+| Test-set table | None: experiment settings in `scripts/run_experiments.py` |
+| Imitation-quality table | `results/ml_metrics.csv` |
+| Success-and-delay table | `results/runs.csv` |
+| Paired Wilcoxon table | `results/runs.csv` |
+| Comparison-with-optimal-CBS table | `results/runs.csv` |
+| Feature-ablation table | `results/feature_ablation.csv` |
+| Example-instance figure | None: one scenario drawn by `scripts/paper_figures.py` (set B, 30 robots, seed 10000) |
+| Quality-vs-cost figure | `results/runs.csv` |
+| Conflict-group-size figure | `results/runs.csv`, `results/group_sizes.csv` |
+| Feature importances quoted in the text | `results/feature_importance.csv` |
+| Every other number quoted in the text | `results/paper_stats.md` |
+
+### 4.2 Results file → code
+
+| Results file (in `results/`) | Produced by |
+|---|---|
+| `ml_metrics.csv`, `feature_importance.csv` | `scripts/train.py` (step 2) |
+| `feature_ablation.csv` | `scripts/ablate_features.py` (step 3) |
+| `runs.csv` | `scripts/run_experiments.py` (step 4) |
+| `summary.md` | `scripts/summarize.py` (step 5) |
+| `paper_stats.md`, `group_sizes.csv` | `scripts/paper_stats.py` (step 6) |
+| `figures/`, `demo.svg` | `scripts/make_figures.py` (step 8) |
+
+The report's tables and figures are drawn from these files by steps 6–7. Re-running the full pipeline reproduces every logged outcome exactly; only timings differ.
